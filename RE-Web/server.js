@@ -726,7 +726,7 @@ function handleStatic(req, res, pathname) {
 
   const safePath = path.normalize(decoded).replace(/^([/\\])+/, '');
   let filePath = path.join(PUBLIC_DIR, safePath);
-  if (!filePath.startsWith(PUBLIC_DIR)) {
+  if (filePath !== PUBLIC_DIR && !filePath.startsWith(PUBLIC_DIR + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     return res.end('Forbidden');
   }
