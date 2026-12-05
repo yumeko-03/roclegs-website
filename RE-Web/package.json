@@ -1,0 +1,13 @@
+{
+  "name": "rocklegs-engineering-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Business website and admin dashboard for Rocklegs Engineering, Jamshedpur",
+  "scripts": {
+    "start": "node server.js",
+    "build": "node tools/build.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

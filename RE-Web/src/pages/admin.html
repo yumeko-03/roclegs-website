@@ -1,0 +1,116 @@
+<!--@layout: raw-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Admin Dashboard | Rocklegs Engineering</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%230f2942'/%3E%3Cpath d='M16 35V13h8.5a6.5 6.5 0 0 1 0 13H16' fill='none' stroke='%23fff' stroke-width='4.6' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M23.5 26l10 9' fill='none' stroke='%232dd4bf' stroke-width='4.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body class="admin">
+
+  <!-- sign in -->
+  <div class="login" id="loginView">
+    <form class="login__card" id="loginForm">
+      <a class="brand" href="index.html">
+        <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#0f2942"/>
+          <path d="M16 35V13h8.5a6.5 6.5 0 0 1 0 13H16" fill="none" stroke="#fff" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M23.5 26l10 9" fill="none" stroke="#2dd4bf" stroke-width="4.6" stroke-linecap="round"/>
+        </svg>
+        <span class="brand__text"><strong>Rocklegs</strong><small>Engineering</small></span>
+      </a>
+      <h1>Admin sign in</h1>
+      <p class="muted">Manage enquiries, projects, blog posts, testimonials, FAQs and company details.</p>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" name="password" type="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+      <div id="loginError" class="form-status" role="status"></div>
+      <a class="login__back" href="index.html">← Back to website</a>
+    </form>
+  </div>
+
+  <!-- dashboard -->
+  <div class="admin-shell" id="appView" hidden>
+    <aside class="sidebar">
+      <a class="brand brand--light" href="index.html" target="_blank" rel="noopener">
+        <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true">
+          <rect width="48" height="48" rx="12" fill="#0f2942"/>
+          <path d="M16 35V13h8.5a6.5 6.5 0 0 1 0 13H16" fill="none" stroke="#fff" stroke-width="4.6" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M23.5 26l10 9" fill="none" stroke="#2dd4bf" stroke-width="4.6" stroke-linecap="round"/>
+        </svg>
+        <span class="brand__text"><strong>Rocklegs</strong><small>Admin</small></span>
+      </a>
+
+      <nav id="sidebarNav" aria-label="Dashboard">
+        <button type="button" data-view="overview" class="is-active"><span>Overview</span></button>
+        <button type="button" data-view="enquiries"><span>Enquiries</span><span class="badge" id="navNewCount" hidden></span></button>
+        <button type="button" data-view="projects"><span>Projects</span></button>
+        <button type="button" data-view="posts"><span>Blog posts</span></button>
+        <button type="button" data-view="testimonials"><span>Testimonials</span></button>
+        <button type="button" data-view="faqs"><span>FAQs</span></button>
+        <button type="button" data-view="settings"><span>Settings</span></button>
+      </nav>
+
+      <div class="sidebar__footer">
+        <a href="index.html" target="_blank" rel="noopener">View website ↗</a>
+        <button type="button" id="logoutBtn">Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <h1 id="viewTitle">Overview</h1>
+        <div class="topbar__actions" id="viewActions"></div>
+      </header>
+      <div id="viewContent"></div>
+    </main>
+  </div>
+
+  <!-- content editor -->
+  <div class="modal" id="editorModal" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog modal__dialog--form">
+      <div class="modal__head">
+        <h2 id="editorTitle">Edit</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="editorForm" class="modal__body"></form>
+      <div class="modal__foot">
+        <button class="btn btn--outline" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary" type="submit" form="editorForm">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- enquiry detail -->
+  <div class="modal" id="enquiryModal" role="dialog" aria-modal="true" aria-labelledby="enquiryTitle">
+    <div class="modal__backdrop" data-close></div>
+    <div class="modal__dialog modal__dialog--form">
+      <div class="modal__head">
+        <h2 id="enquiryTitle">Enquiry</h2>
+        <button class="icon-btn" type="button" data-close aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="enquiryForm" class="modal__body"></form>
+      <div class="modal__foot">
+        <button class="btn btn--danger" type="button" id="enquiryDeleteBtn">Delete</button>
+        <span style="flex:1"></span>
+        <button class="btn btn--outline" type="button" data-close>Close</button>
+        <button class="btn btn--primary" type="submit" form="enquiryForm">Save changes</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status"></div>
+
+  <script src="js/admin.js"></script>
+</body>
+</html>
