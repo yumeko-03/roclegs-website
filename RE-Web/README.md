@@ -21,17 +21,21 @@ PORT=8080 npm start  # use a different port
 
 | Page | File | Notes |
 | --- | --- | --- |
-| Home | `public/index.html` | Hero, services, projects, process, testimonials, blog preview |
-| About | `public/about.html` | Story, vision & mission, core values, statutory details |
+| Home | `public/index.html` | Hero, services explorer, projects, process, testimonials, insights preview |
 | Services | `public/services.html` | Four service lines plus annual maintenance contracts |
-| Projects / gallery | `public/projects.html` | Filterable grid with project detail pop-up |
-| Blog | `public/blog.html`, `public/blog-post.html` | Article list and single article view |
-| Testimonials | `public/testimonials.html` | Client feedback |
-| FAQ | `public/faq.html` | Searchable, filterable accordion |
-| Contact | `public/contact.html` | Enquiry form (saved to the dashboard), contact details, coverage |
+| Projects | `public/projects.html` | Filterable project gallery with detail pop-up & client testimonials |
+| About Us | `public/about.html` | Story, vision & mission, core values, statutory details, sectors |
+| Contact | `public/contact.html` | Enquiry form, direct contact, WhatsApp, coverage map & FAQ |
 | Admin | `public/admin.html` | Sign-in protected dashboard |
 
 The server also exposes `/api/content`, `/sitemap.xml` and `/robots.txt`.
+
+### Optional lead notifications & analytics (environment variables)
+
+- `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` — send instant Telegram lead alerts on new enquiries.
+- `RESEND_API_KEY` & `ENQUIRY_TO_EMAIL` (defaults to site email) — send email notifications via Resend.
+- `ENQUIRY_WEBHOOK_URL` — POST enquiry JSON to any custom webhook / Lead Sheet endpoint.
+- `ga4Id` (in `data/seed.json` or `data/db.json` settings) — Google Analytics 4 Measurement ID (`G-...`).
 
 ## Admin dashboard
 

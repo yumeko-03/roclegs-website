@@ -15,7 +15,9 @@ window.ROCKLEGS_SEED = {
     "serviceAreas": "Jamshedpur, Jharkhand, Odisha and nearby regions of eastern India",
     "hours": "Site visits and consultations by appointment",
     "mapUrl": "https://www.google.com/maps/search/?api=1&query=Sonari+Jamshedpur+Jharkhand+831011",
-    "siteUrl": ""
+    "siteUrl": "",
+    "whatsapp": "919304666719",
+    "ga4Id": ""
   },
   "projects": [
     {
@@ -205,7 +207,7 @@ window.ROCKLEGS_SEED = {
       "category": "Electrical",
       "location": "Jamshedpur",
       "summary": "Periodic inspection, cleaning, tightening and testing of distribution panels, protective devices and earthing systems.",
-      "description": "The maintenance plan focuses on preventing overheating, loose connections and nuisance tripping. Thermography-style visual checks, torque verification, breaker testing and earthing continuity checks are recorded for each panel.",
+      "description": "The maintenance plan focuses on preventing overheating, loose connections and nuisance tripping. Visual inspection for overheating, torque verification, breaker testing and earthing continuity checks are recorded for each panel.",
       "scope": [
         "Panel inspection, cleaning and connection tightening",
         "Protective device and breaker checks",
@@ -272,7 +274,7 @@ window.ROCKLEGS_SEED = {
       "slug": "cold-rooms-commercial-refrigeration-common-failures",
       "category": "Refrigeration",
       "excerpt": "Most cold-room breakdowns give warning signs. We look at the usual causes — airflow, refrigerant charge, electrical controls, door seals and hygiene — and the checks that keep product safe.",
-      "content": "## The cost of a cold-chain failure\n\nA refrigeration breakdown is different from most equipment failures: the product is at risk immediately. Understanding the common causes helps your team spot problems early and call for support before stock is affected.\n\n## The usual suspects\n\n- **Blocked airflow:** products stacked against walls or evaporator units, or iced coils, reduce heat transfer and raise temperatures.\n- **Dirty condensers:** dust and grease on condenser coils make the compressor run hotter and longer.\n- **Door seals and door discipline:** torn gaskets, damaged strip curtains and doors left open are among the most common causes of temperature rise.\n- **Refrigerant issues:** leaks or incorrect charge reduce capacity and can damage the compressor.\n- **Electrical and control faults:** loose connections, failed contactors, faulty sensors and control settings.\n- **Drain and defrost problems:** blocked drains and failed defrost systems lead to ice build-up and water damage.\n\n## A simple weekly checklist for your team\n\n- Record cabinet and room temperatures at the same time each day.\n- Check that evaporator fans and condenser fans are running normally.\n- Look for ice build-up on coils or unusual noise from the compressor.\n- Inspect door gaskets, hinges and strip curtains.\n- Confirm that products are not blocking airflow.\n\n## When to call a technician\n\nCall for professional support if temperatures do not recover after a defrost cycle, if the compressor runs continuously, if you hear unusual noise, if oil or frost appears on refrigerant lines, or if electrical components show signs of overheating.\n\n## Preventive servicing\n\nScheduled servicing — coil cleaning, refrigerant and electrical checks, control calibration and defrost verification — reduces unplanned failures and extends equipment life. If you operate cold rooms or commercial refrigeration, we can create a service plan around your operating hours.",
+      "content": "## The cost of a cold-chain failure\n\nA refrigeration breakdown is different from most equipment failures: the product is at risk immediately. Understanding the common causes helps your team spot problems early and call for support before stock is affected.\n\n## Common causes of breakdown\n\n- **Blocked airflow:** products stacked against walls or evaporator units, or iced coils, reduce heat transfer and raise temperatures.\n- **Dirty condensers:** dust and grease on condenser coils make the compressor run hotter and longer.\n- **Door seals and door discipline:** torn gaskets, damaged strip curtains and doors left open are among the most common causes of temperature rise.\n- **Refrigerant issues:** leaks or incorrect charge reduce capacity and can damage the compressor.\n- **Electrical and control faults:** loose connections, failed contactors, faulty sensors and control settings.\n- **Drain and defrost problems:** blocked drains and failed defrost systems lead to ice build-up and water damage.\n\n## A simple weekly checklist for your team\n\n- Record cabinet and room temperatures at the same time each day.\n- Check that evaporator fans and condenser fans are running normally.\n- Look for ice build-up on coils or unusual noise from the compressor.\n- Inspect door gaskets, hinges and strip curtains.\n- Confirm that products are not blocking airflow.\n\n## When to call a technician\n\nCall for professional support if temperatures do not recover after a defrost cycle, if the compressor runs continuously, if you hear unusual noise, if oil or frost appears on refrigerant lines, or if electrical components show signs of overheating.\n\n## Preventive servicing\n\nScheduled servicing — coil cleaning, refrigerant and electrical checks, control calibration and defrost verification — reduces unplanned failures and extends equipment life. If you operate cold rooms or commercial refrigeration, we can create a service plan around your operating hours.",
       "image": "images/project-coldstorage.jpg",
       "author": "Rocklegs Engineering",
       "status": "Published",

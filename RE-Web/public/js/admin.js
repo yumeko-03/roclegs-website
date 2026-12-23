@@ -78,6 +78,7 @@
     { name: 'tagline', label: 'Tagline' },
     { name: 'phone', label: 'Phone (display)' },
     { name: 'phoneHref', label: 'Phone (dial format)', hint: 'e.g. +919304666719' },
+    { name: 'whatsapp', label: 'WhatsApp number', hint: 'Digits with country code, e.g. 919304666719' },
     { name: 'email', label: 'Email' },
     { name: 'city', label: 'City' },
     { name: 'address', label: 'Registered office address', type: 'textarea', rows: 2 },
@@ -85,10 +86,20 @@
     { name: 'hours', label: 'Working hours / site visit note' },
     { name: 'mapUrl', label: 'Google Maps link' },
     { name: 'siteUrl', label: 'Website address (for sitemap)', hint: 'e.g. https://rocklegsengineering.com — leave blank to use the current domain' },
+    { name: 'ga4Id', label: 'Google Analytics 4 ID', hint: 'e.g. G-XXXXXXXXXX — leave blank to disable' },
     { name: 'gstin', label: 'GSTIN' },
     { name: 'pan', label: 'PAN' },
     { name: 'signatory', label: 'Authorized signatory' },
     { name: 'legalName', label: 'Legal name (as per PAN)' }
+  ];
+
+  var INTEGRATION_FIELDS = [
+    { name: 'telegramBotToken', label: 'Telegram Bot Token', type: 'password', hint: 'From @BotFather for instant lead alerts' },
+    { name: 'telegramChatId', label: 'Telegram Chat ID', hint: 'Your user, group, or channel chat ID' },
+    { name: 'resendApiKey', label: 'Resend API Key', type: 'password', hint: 'For sending enquiry email notifications' },
+    { name: 'enquiryToEmail', label: 'Enquiry notification email', hint: 'Defaults to company email if left blank' },
+    { name: 'enquiryFromEmail', label: 'Sender email (From)', hint: 'e.g. Rocklegs Website <noreply@yourdomain.com>' },
+    { name: 'enquiryWebhookUrl', label: 'Webhook / Lead Sheet URL', hint: 'Optional HTTP endpoint to receive enquiry JSON' }
   ];
 
   /* ------------------------------------------------------------------ */
@@ -561,28 +572,42 @@
 
   function renderSettings() {
     var s = state.data.settings || {};
+    function renderFields(fields) {
+      return fields.map(function (f) {
+        var full = f.type === 'textarea' || f.name === 'address' || f.name === 'email' || f.name === 'serviceAreas' || f.name === 'enquiryWebhookUrl';
+        if (f.type === 'textarea') {
+          return '<div class="field field--full"><label for="s_' + f.name + '">' + esc(f.label) + '</label><textarea id="s_' + f.name + '" name="' + f.name + '" rows="' + (f.rows || 2) + '">' + esc(s[f.name] || '') + '</textarea></div>';
+        }
+        return '<div class="field' + (full ? ' field--full' : '') + '"><label for="s_' + f.name + '">' + esc(f.label) + '</label>' +
+          '<input id="s_' + f.name + '" name="' + f.name + '" type="' + (f.type || 'text') + '" value="' + esc(s[f.name] || '') + '">' +
+          (f.hint ? '<span class="hint">' + esc(f.hint) + '</span>' : '') + '</div>';
+      }).join('');
+    }
     var html = '<div class="settings-grid">' +
-      '<div class="panel"><div class="panel__head"><h2>Company details</h2></div><div class="panel__body">' +
+      '<div class="panel"><div class="panel__head"><h2>Company details &amp; analytics</h2></div><div class="panel__body">' +
         '<form id="settingsForm"><div class="form-grid">' +
-          SETTINGS_FIELDS.map(function (f) {
-            var full = f.type === 'textarea' || f.name === 'address' || f.name === 'email' || f.name === 'serviceAreas';
-            if (f.type === 'textarea') {
-              return '<div class="field field--full"><label for="s_' + f.name + '">' + esc(f.label) + '</label><textarea id="s_' + f.name + '" name="' + f.name + '" rows="' + (f.rows || 2) + '">' + esc(s[f.name] || '') + '</textarea></div>';
-            }
-            return '<div class="field' + (full ? ' field--full' : '') + '"><label for="s_' + f.name + '">' + esc(f.label) + '</label>' +
-              '<input id="s_' + f.name + '" name="' + f.name + '" type="text" value="' + esc(s[f.name] || '') + '">' +
-              (f.hint ? '<span class="hint">' + esc(f.hint) + '</span>' : '') + '</div>';
-          }).join('') +
+          renderFields(SETTINGS_FIELDS) +
         '</div><button class="btn btn--primary" type="submit">Save company details</button><div id="settingsStatus" class="form-status"></div></form>' +
       '</div></div>' +
-      '<div><div class="panel"><div class="panel__head"><h2>Change password</h2></div><div class="panel__body">' +
-        '<form id="passwordForm">' +
-          '<div class="field"><label for="pw_current">Current password</label><input id="pw_current" name="current" type="password" autocomplete="current-password" required></div>' +
-          '<div class="field"><label for="pw_next">New password</label><input id="pw_next" name="next" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters.</span></div>' +
-          '<div class="field"><label for="pw_confirm">Confirm new password</label><input id="pw_confirm" name="confirm" type="password" autocomplete="new-password" required></div>' +
-          '<button class="btn btn--primary" type="submit">Update password</button><div id="passwordStatus" class="form-status"></div>' +
-        '</form></div></div>' +
-        '<div class="notice notice--info"><div><h3>How content updates work</h3><p>Changes saved here appear on the website immediately. Projects, blog posts, testimonials and FAQs are managed from their own sections in the sidebar.</p></div></div>' +
+      '<div>' +
+        '<div class="panel" style="margin-bottom:20px"><div class="panel__head"><h2>Lead alerts &amp; integrations</h2></div><div class="panel__body">' +
+          '<form id="integrationsForm"><div class="form-grid">' +
+            renderFields(INTEGRATION_FIELDS) +
+          '</div>' +
+          '<div style="display:flex;gap:10px;flex-wrap:wrap">' +
+            '<button class="btn btn--primary" type="submit">Save integrations</button>' +
+            '<button class="btn btn--outline" type="button" id="testNotificationBtn">Send test alert</button>' +
+          '</div>' +
+          '<div id="integrationsStatus" class="form-status"></div></form>' +
+        '</div></div>' +
+        '<div class="panel"><div class="panel__head"><h2>Change password</h2></div><div class="panel__body">' +
+          '<form id="passwordForm">' +
+            '<div class="field"><label for="pw_current">Current password</label><input id="pw_current" name="current" type="password" autocomplete="current-password" required></div>' +
+            '<div class="field"><label for="pw_next">New password</label><input id="pw_next" name="next" type="password" autocomplete="new-password" minlength="8" required><span class="hint">At least 8 characters.</span></div>' +
+            '<div class="field"><label for="pw_confirm">Confirm new password</label><input id="pw_confirm" name="confirm" type="password" autocomplete="new-password" required></div>' +
+            '<button class="btn btn--primary" type="submit">Update password</button><div id="passwordStatus" class="form-status"></div>' +
+          '</form></div></div>' +
+        '<div class="notice notice--info"><div><h3>How content updates work</h3><p>Changes saved here appear on the website immediately. Testimonials appear on Projects and FAQs appear on Contact.</p></div></div>' +
       '</div></div>';
     viewContent.innerHTML = html;
   }
@@ -680,6 +705,21 @@
     if (statusFilter) {
       state.enquiryStatus = statusFilter.getAttribute('data-status-filter');
       renderEnquiries();
+      return;
+    }
+
+    if (target.id === 'testNotificationBtn') {
+      var intStatus = $('#integrationsStatus');
+      api('POST', 'api/admin/test-notification', {})
+        .then(function (res) {
+          var msg = 'Test alert dispatched via: ' + (res.channels || []).join(', ') + '.';
+          if (intStatus) { intStatus.className = 'form-status form-status--ok is-visible'; intStatus.textContent = msg; }
+          toast('Test alert sent');
+        })
+        .catch(function (err) {
+          if (intStatus) { intStatus.className = 'form-status form-status--err is-visible'; intStatus.textContent = err.message; }
+          toast(err.message, true);
+        });
       return;
     }
 
@@ -824,6 +864,24 @@
         .catch(function (err) {
           status.className = 'form-status form-status--err is-visible';
           status.textContent = err.message;
+        });
+    }
+    if (e.target.id === 'integrationsForm') {
+      e.preventDefault();
+      var iForm = e.target;
+      var iPayload = {};
+      INTEGRATION_FIELDS.forEach(function (f) { iPayload[f.name] = iForm.elements[f.name].value.trim(); });
+      var iStatus = $('#integrationsStatus');
+      api('POST', 'api/admin/settings', { settings: iPayload })
+        .then(function () {
+          iStatus.className = 'form-status form-status--ok is-visible';
+          iStatus.textContent = 'Integration settings saved.';
+          toast('Integrations saved');
+          return loadData();
+        })
+        .catch(function (err) {
+          iStatus.className = 'form-status form-status--err is-visible';
+          iStatus.textContent = err.message;
         });
     }
     if (e.target.id === 'passwordForm') {

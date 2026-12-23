@@ -12,6 +12,7 @@
  */
 
 const http = require('http');
+const https = require('https');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -35,7 +36,12 @@ const POST_CATEGORIES = ['HVAC', 'Refrigeration', 'Water & RO', 'Electrical', 'C
 const ENQUIRY_STATUSES = ['New', 'In Progress', 'Quoted', 'Closed'];
 const SETTING_KEYS = [
   'companyName', 'tagline', 'phone', 'phoneHref', 'email', 'address', 'city',
-  'gstin', 'pan', 'signatory', 'legalName', 'serviceAreas', 'hours', 'mapUrl', 'siteUrl'
+  'gstin', 'pan', 'signatory', 'legalName', 'serviceAreas', 'hours', 'mapUrl', 'siteUrl',
+  'whatsapp', 'ga4Id'
+];
+const INTEGRATION_KEYS = [
+  'telegramBotToken', 'telegramChatId', 'resendApiKey',
+  'enquiryToEmail', 'enquiryFromEmail', 'enquiryWebhookUrl'
 ];
 
 /* ------------------------------------------------------------------ */
@@ -129,6 +135,15 @@ function loadDb() {
 function publicSettings() {
   const out = {};
   for (const key of SETTING_KEYS) out[key] = db.settings[key] || '';
+  if (!out.whatsapp) {
+    out.whatsapp = (db.settings.phoneHref || db.settings.phone || '').replace(/[^\d]/g, '');
+  }
+  return out;
+}
+
+function adminSettings() {
+  const out = publicSettings();
+  for (const key of INTEGRATION_KEYS) out[key] = db.settings[key] || '';
   return out;
 }
 
@@ -430,6 +445,75 @@ function enquiryAllowed(ip) {
 }
 
 /* ------------------------------------------------------------------ */
+/* lead notifications (Telegram, Email via Resend, Webhook)            */
+/* ------------------------------------------------------------------ */
+
+function postJsonAsync(targetUrl, payload, headers = {}) {
+  try {
+    const parsed = new URL(targetUrl);
+    const transport = parsed.protocol === 'http:' ? http : https;
+    const body = JSON.stringify(payload);
+    const req = transport.request(parsed, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(body),
+        ...headers
+      },
+      timeout: 6000
+    }, (res) => {
+      res.resume();
+    });
+    req.on('error', (err) => console.error('Notification error:', err.message));
+    req.on('timeout', () => req.destroy());
+    req.write(body);
+    req.end();
+  } catch (err) {
+    console.error('Notification setup error:', err.message);
+  }
+}
+
+function notifyEnquiry(enquiry) {
+  const lines = [
+    `New Website Enquiry (${enquiry.id})`,
+    `Name: ${enquiry.name}`,
+    enquiry.company ? `Company: ${enquiry.company}` : '',
+    enquiry.phone ? `Phone: ${enquiry.phone}` : '',
+    enquiry.email ? `Email: ${enquiry.email}` : '',
+    enquiry.service ? `Service: ${enquiry.service}` : '',
+    enquiry.location ? `Location: ${enquiry.location}` : '',
+    `Requirement: ${enquiry.message}`
+  ].filter(Boolean);
+  const text = lines.join('\n');
+
+  const tgToken = db.settings.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN;
+  const tgChat = db.settings.telegramChatId || process.env.TELEGRAM_CHAT_ID;
+  if (tgToken && tgChat) {
+    postJsonAsync(`https://api.telegram.org/bot${encodeURIComponent(tgToken)}/sendMessage`, {
+      chat_id: tgChat,
+      text
+    });
+  }
+
+  const resendKey = db.settings.resendApiKey || process.env.RESEND_API_KEY;
+  const toEmail = db.settings.enquiryToEmail || process.env.ENQUIRY_TO_EMAIL || db.settings.email;
+  if (resendKey && toEmail) {
+    postJsonAsync('https://api.resend.com/emails', {
+      from: db.settings.enquiryFromEmail || process.env.ENQUIRY_FROM_EMAIL || 'Rocklegs Website <onboarding@resend.dev>',
+      to: [toEmail],
+      reply_to: enquiry.email || undefined,
+      subject: `New Enquiry: ${enquiry.service || 'General'} — ${enquiry.name}`,
+      text
+    }, { Authorization: `Bearer ${resendKey}` });
+  }
+
+  const webhookUrl = db.settings.enquiryWebhookUrl || process.env.ENQUIRY_WEBHOOK_URL;
+  if (webhookUrl) {
+    postJsonAsync(webhookUrl, { event: 'enquiry.created', enquiry });
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* API                                                                 */
 /* ------------------------------------------------------------------ */
 
@@ -484,6 +568,7 @@ async function handleApi(req, res, url) {
     };
     db.enquiries.unshift(enquiry);
     saveDb();
+    notifyEnquiry(enquiry);
     return sendJson(res, 201, { ok: true, id: enquiry.id });
   }
 
@@ -527,7 +612,7 @@ async function handleApi(req, res, url) {
 
     if (method === 'GET' && action === 'data') {
       return sendJson(res, 200, {
-        settings: publicSettings(),
+        settings: adminSettings(),
         projects: sortBy(db.projects, 'sort'),
         posts: sortBy(db.posts, 'publishedAt', 'desc'),
         testimonials: sortBy(db.testimonials, 'sort'),
@@ -596,11 +681,33 @@ async function handleApi(req, res, url) {
     if (method === 'POST' && action === 'settings') {
       const body = await readJson(req);
       const incoming = body.settings || body;
-      for (const key of SETTING_KEYS) {
+      for (const key of SETTING_KEYS.concat(INTEGRATION_KEYS)) {
         if (incoming[key] !== undefined) db.settings[key] = clean(incoming[key], 400);
       }
       saveDb();
-      return sendJson(res, 200, { ok: true, settings: publicSettings() });
+      return sendJson(res, 200, { ok: true, settings: adminSettings() });
+    }
+
+    // POST /api/admin/test-notification
+    if (method === 'POST' && action === 'test-notification') {
+      const channels = [];
+      if (db.settings.telegramBotToken && db.settings.telegramChatId) channels.push('Telegram');
+      if (db.settings.resendApiKey && (db.settings.enquiryToEmail || db.settings.email)) channels.push('Email (Resend)');
+      if (db.settings.enquiryWebhookUrl) channels.push('Webhook');
+      if (!channels.length) {
+        return sendJson(res, 400, { error: 'Configure at least one integration (Telegram, Resend Email, or Webhook) and save first.' });
+      }
+      notifyEnquiry({
+        id: 'ENQ-TEST',
+        name: 'Test Lead (Admin)',
+        company: db.settings.companyName || 'Rocklegs Engineering',
+        phone: db.settings.phone || '+91 93046 66719',
+        email: db.settings.email || '',
+        service: 'HVAC & Air Conditioning',
+        location: db.settings.city || 'Jamshedpur',
+        message: 'This is a test notification from the Rocklegs Engineering admin dashboard.'
+      });
+      return sendJson(res, 200, { ok: true, channels });
     }
 
     // POST /api/admin/password
@@ -648,7 +755,7 @@ function handleSitemap(req, res) {
   const host = req.headers.host || 'localhost';
   const base = (db.settings.siteUrl || `${proto}://${host}`).replace(/\/+$/, '');
   const today = new Date().toISOString().slice(0, 10);
-  const pages = ['/', '/about', '/services', '/projects', '/blog', '/testimonials', '/faq', '/contact'];
+  const pages = ['/', '/services', '/projects', '/about', '/contact'];
 
   const urls = pages.map((page) => {
     const priority = page === '/' ? '1.0' : '0.8';

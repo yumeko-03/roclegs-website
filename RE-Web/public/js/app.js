@@ -130,11 +130,31 @@
     $$('[data-setting-href]').forEach(function (el) {
       var key = el.getAttribute('data-setting-href');
       var value = state.settings[key];
+      if (!value && key === 'whatsapp') value = state.settings.phoneHref || state.settings.phone;
       if (!value) return;
       if (key === 'phone') el.href = 'tel:' + (state.settings.phoneHref || value).replace(/[^\d+]/g, '');
       else if (key === 'email') el.href = 'mailto:' + value;
+      else if (key === 'whatsapp') {
+        var digits = String(value).replace(/[^\d]/g, '');
+        if (digits.length === 10) digits = '91' + digits;
+        el.href = 'https://wa.me/' + digits + '?text=' + encodeURIComponent('Hello Rocklegs Engineering, I would like to discuss a requirement.');
+      }
       else el.href = value;
     });
+    if (state.settings.ga4Id && !window.__rlGaLoaded) {
+      window.__rlGaLoaded = true;
+      var gaId = String(state.settings.ga4Id).trim();
+      if (/^G-[A-Z0-9]+$/i.test(gaId)) {
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(gaId);
+        document.head.appendChild(s);
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = function () { window.dataLayer.push(arguments); };
+        window.gtag('js', new Date());
+        window.gtag('config', gaId);
+      }
+    }
     var year = $('#currentYear');
     if (year) year.textContent = new Date().getFullYear();
   }
@@ -166,6 +186,15 @@
         });
       });
     }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      var active = document.activeElement;
+      var megaParent = active && active.closest ? active.closest('.nav__has-mega') : null;
+      if (megaParent && active && active.blur) {
+        active.blur();
+      }
+    });
 
     $$('[data-nav]').forEach(function (link) {
       var nav = link.getAttribute('data-nav');
@@ -212,7 +241,7 @@
 
   function projectCard(p) {
     return (
-      '<article class="card card--hover project-card reveal" data-category="' + esc(p.category) + '" data-placeholder="' + (p.placeholder ? 'true' : 'false') + '" data-open-project="' + esc(p.id) + '" tabindex="0" role="button" aria-label="View project: ' + esc(p.title) + '">' +
+      '<article class="card card--hover project-card reveal" data-category="' + esc(p.category) + '" data-placeholder="' + (p.placeholder ? 'true' : 'false') + '">' +
         '<div class="project-card__media">' +
           (p.image ? '<img src="' + esc(p.image) + '" alt="' + esc(p.title) + '" loading="lazy">' : '') +
         '</div>' +
@@ -222,7 +251,7 @@
           '</div>' +
           '<h3>' + esc(p.title) + '</h3>' +
           '<p>' + esc(p.summary) + '</p>' +
-          '<span class="link-btn">View project ' + ICONS.arrow + '</span>' +
+          '<button type="button" class="link-btn project-card__trigger" data-open-project="' + esc(p.id) + '" aria-label="View project: ' + esc(p.title) + '">View project ' + ICONS.arrow + '</button>' +
         '</div>' +
       '</article>'
     );
@@ -279,7 +308,7 @@
     $$('[data-sample-note]').forEach(function (note) {
       var has = $$('[data-placeholder="true"]', note.parentNode).length > 0;
       note.hidden = !has;
-      if (has) note.innerHTML = 'Sample entries are shown here as a starting point. Replace them with your own from the <a href="admin.html">admin dashboard</a>.';
+      if (has) note.textContent = 'Representative entries are shown here; additional project references are available on request.';
     });
   }
 
@@ -365,6 +394,28 @@
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab') {
+      var modal = $('#projectModal');
+      if (modal && modal.classList.contains('is-open')) {
+        var focusables = $$('a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])', modal)
+          .filter(function (el) { return !el.hidden && el.offsetParent !== null; });
+        if (!focusables.length) {
+          e.preventDefault();
+          return;
+        }
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || !modal.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else if (document.activeElement === last || !modal.contains(document.activeElement)) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.hasAttribute && e.target.hasAttribute('data-open-project') && e.target.tagName === 'ARTICLE') {
       e.preventDefault();
       openProjectModal(e.target.getAttribute('data-open-project'));
@@ -620,6 +671,17 @@
       }
     } catch (err) { /* ignore */ }
 
+    function clearFieldInvalid(el) {
+      if (el) el.removeAttribute('aria-invalid');
+    }
+
+    ['name', 'phone', 'email', 'service', 'message'].forEach(function (fieldName) {
+      var el = form.elements[fieldName];
+      if (!el) return;
+      el.addEventListener('input', function () { clearFieldInvalid(el); });
+      el.addEventListener('change', function () { clearFieldInvalid(el); });
+    });
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var data = {
@@ -627,14 +689,33 @@
         company: form.elements.company.value.trim(),
         phone: form.elements.phone.value.trim(),
         email: form.elements.email.value.trim(),
-        service: form.elements.service.value,
+        service: form.elements.service ? form.elements.service.value : '',
         location: form.elements.location.value.trim(),
         message: form.elements.message.value.trim(),
         website: form.elements.website ? form.elements.website.value : ''
       };
 
-      if (!data.name || (!data.phone && !data.email) || !data.message) {
-        setStatus('err', 'Please fill in your name, a phone number or email address, and your requirement.');
+      var serviceRequired = !!(form.elements.service && form.elements.service.hasAttribute('required'));
+      var invalidEls = [];
+
+      ['name', 'phone', 'email', 'service', 'message'].forEach(function (fieldName) {
+        clearFieldInvalid(form.elements[fieldName]);
+      });
+
+      if (!data.name) invalidEls.push(form.elements.name);
+      if (!data.phone && !data.email) {
+        if (form.elements.phone) invalidEls.push(form.elements.phone);
+        if (form.elements.email) invalidEls.push(form.elements.email);
+      }
+      if (serviceRequired && !data.service) invalidEls.push(form.elements.service);
+      if (!data.message) invalidEls.push(form.elements.message);
+
+      if (invalidEls.length) {
+        invalidEls.forEach(function (el) {
+          if (el) el.setAttribute('aria-invalid', 'true');
+        });
+        setStatus('err', 'Please fill in your name, a phone number or email address' + (serviceRequired ? ', the required service' : '') + ', and your requirement.');
+        if (invalidEls[0] && invalidEls[0].focus) invalidEls[0].focus();
         return;
       }
 
@@ -711,33 +792,116 @@
     }
 
     if (heroTabs.length && heroSlides.length) {
-      heroTabs.forEach(function (btn) {
+      var prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var heroEl = $('.hero--showcase') || (heroTabs[0].closest ? heroTabs[0].closest('.hero') : null);
+      var userStopped = false;
+      var isPaused = false;
+
+      function stopTimer() {
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+
+      function startTimer() {
+        stopTimer();
+        if (prefersReducedMotion || userStopped || isPaused || heroSlides.length < 2) return;
+        timer = setInterval(function () {
+          setSlide((currentSlide + 1) % heroSlides.length);
+        }, 6500);
+      }
+
+      function bindTabKeys(tabs, onSelect) {
+        tabs.forEach(function (tab, idx) {
+          tab.addEventListener('keydown', function (e) {
+            var next = -1;
+            if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % tabs.length;
+            else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + tabs.length) % tabs.length;
+            else if (e.key === 'Home') next = 0;
+            else if (e.key === 'End') next = tabs.length - 1;
+            if (next === -1) return;
+            e.preventDefault();
+            tabs[next].focus();
+            onSelect(tabs[next], next);
+          });
+        });
+      }
+
+      heroTabs.forEach(function (btn, idx) {
+        var panel = heroSlides[idx];
+        if (panel) {
+          if (!panel.id) panel.id = 'heroSlide-' + idx;
+          btn.setAttribute('aria-controls', panel.id);
+        }
         btn.addEventListener('click', function () {
-          if (timer) { clearInterval(timer); timer = null; }
+          userStopped = true;
+          stopTimer();
           setSlide(Number(btn.getAttribute('data-slide-target')) || 0);
         });
       });
-      timer = setInterval(function () {
-        setSlide((currentSlide + 1) % heroSlides.length);
-      }, 6500);
+      bindTabKeys(heroTabs, function (btn) {
+        userStopped = true;
+        stopTimer();
+        setSlide(Number(btn.getAttribute('data-slide-target')) || 0);
+      });
+
+      if (heroEl) {
+        heroEl.addEventListener('mouseenter', function () {
+          isPaused = true;
+          stopTimer();
+        });
+        heroEl.addEventListener('mouseleave', function () {
+          isPaused = false;
+          startTimer();
+        });
+        heroEl.addEventListener('focusin', function () {
+          isPaused = true;
+          stopTimer();
+        });
+        heroEl.addEventListener('focusout', function (e) {
+          if (!heroEl.contains(e.relatedTarget)) {
+            isPaused = false;
+            startTimer();
+          }
+        });
+      }
+
+      startTimer();
     }
 
     var solTabs = $$('[data-sol-tab]');
     var solPanels = $$('[data-sol-panel]');
     if (solTabs.length && solPanels.length) {
+      function selectSol(tab) {
+        var key = tab.getAttribute('data-sol-tab');
+        solTabs.forEach(function (t) {
+          var active = t === tab;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        solPanels.forEach(function (p) {
+          var active = p.getAttribute('data-sol-panel') === key;
+          p.classList.toggle('is-active', active);
+          p.hidden = !active;
+        });
+      }
       solTabs.forEach(function (tab) {
-        tab.addEventListener('click', function () {
-          var key = tab.getAttribute('data-sol-tab');
-          solTabs.forEach(function (t) {
-            var active = t === tab;
-            t.classList.toggle('is-active', active);
-            t.setAttribute('aria-selected', active ? 'true' : 'false');
-          });
-          solPanels.forEach(function (p) {
-            var active = p.getAttribute('data-sol-panel') === key;
-            p.classList.toggle('is-active', active);
-            p.hidden = !active;
-          });
+        var key = tab.getAttribute('data-sol-tab');
+        var panel = solPanels.filter(function (p) { return p.getAttribute('data-sol-panel') === key; })[0];
+        if (panel) {
+          if (!panel.id) panel.id = 'solPanel-' + key;
+          tab.setAttribute('aria-controls', panel.id);
+        }
+        tab.addEventListener('click', function () { selectSol(tab); });
+        tab.addEventListener('keydown', function (e) {
+          var idx = solTabs.indexOf(tab);
+          var next = -1;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % solTabs.length;
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx - 1 + solTabs.length) % solTabs.length;
+          else if (e.key === 'Home') next = 0;
+          else if (e.key === 'End') next = solTabs.length - 1;
+          if (next === -1) return;
+          e.preventDefault();
+          solTabs[next].focus();
+          selectSol(solTabs[next]);
         });
       });
     }
@@ -750,7 +914,11 @@
   function renderAll() {
     applySettings();
     if (page === 'home') renderHome();
-    if (page === 'projects') renderProjectsPage();
+    if (page === 'projects') {
+      renderProjectsPage();
+      renderTestimonialsPage();
+    }
+    if (page === 'contact') renderFaqPage();
     if (page === 'blog') renderBlogPage();
     if (page === 'post') renderPostPage();
     if (page === 'testimonials') renderTestimonialsPage();
